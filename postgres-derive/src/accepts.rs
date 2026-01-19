@@ -1,11 +1,10 @@
-use proc_macro2::{Span, TokenStream};
+use proc_macro2::TokenStream;
 use quote::quote;
-use std::iter;
-use syn::Ident;
+
 
 use crate::composites::Field;
 use crate::enums::Variant;
-
+use crate::model::{TrSql,NameExpr};
 pub fn transparent_body(field: &syn::Field) -> TokenStream {
     let ty = &field.ty;
 
@@ -14,7 +13,7 @@ pub fn transparent_body(field: &syn::Field) -> TokenStream {
     }
 }
 
-pub fn domain_body(name: &str, field: &syn::Field) -> TokenStream {
+pub fn domain_body(name: &NameExpr, field: &syn::Field) -> TokenStream {
     let ty = &field.ty;
 
     quote! {
@@ -31,7 +30,7 @@ pub fn domain_body(name: &str, field: &syn::Field) -> TokenStream {
     }
 }
 
-pub fn enum_body(name: &str, variants: &[Variant], allow_mismatch: bool) -> TokenStream {
+pub fn enum_body(name: &NameExpr, variants: &[Variant], allow_mismatch: bool) -> TokenStream {
     let num_variants = variants.len();
     let variant_names = variants.iter().map(|v| &v.name);
 
@@ -66,10 +65,8 @@ pub fn enum_body(name: &str, variants: &[Variant], allow_mismatch: bool) -> Toke
     }
 }
 
-pub fn composite_body(name: &str, trait_: &str, fields: &[Field]) -> TokenStream {
+pub fn composite_body(name: &NameExpr, trait_: &TrSql, fields: &[Field]) -> TokenStream {
     let num_fields = fields.len();
-    let trait_ = Ident::new(trait_, Span::call_site());
-    let traits = iter::repeat(&trait_);
     let field_names = fields.iter().map(|f| &f.name);
     let field_types = fields.iter().map(|f| &f.type_);
 
@@ -88,7 +85,7 @@ pub fn composite_body(name: &str, trait_: &str, fields: &[Field]) -> TokenStream
                     match f.name() {
                         #(
                             #field_names => {
-                                <#field_types as ::postgres_types::#traits>::accepts(f.type_())
+                                <#field_types as #trait_>::accepts(f.type_())
                             }
                         )*
                         _ => false,
